@@ -45,3 +45,10 @@ INSERT OR IGNORE INTO photo_produit (id, produit_id, fichier) VALUES
     (3, 2, 'men-02.jpg'),
     (4, 4, 'women-01.jpg'),
     (5, 7, 'kid-01.jpg');
+
+CREATE TABLE IF NOT EXISTS photo_produit (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_produit INTEGER NOT NULL,
+    chemin TEXT NOT NULL,
+    FOREIGN KEY (id_produit) REFERENCES produit(id) ON DELETE CASCADE
+);
