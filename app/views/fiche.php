@@ -1,28 +1,10 @@
-cd ~/wero/web/web/ecommerce
-
-cat << 'EOF' > app/views/fiche.php
-<?php
-$nomProduit = htmlspecialchars((string) ($produit['nom'] ?? ''), ENT_QUOTES, 'UTF-8');
-$descriptionProduit = nl2br(htmlspecialchars((string) ($produit['description'] ?? ''), ENT_QUOTES, 'UTF-8'));
-$prixUnitaire = (float) ($produit['prix'] ?? 0);
-$note = max(1, min(5, (int) ($produit['note'] ?? 5)));
-
-$photos = $photos ?? [];
-if (empty($photos) && !empty($produit['photo'])) {
-    $photos[] = ['fichier' => $produit['photo']];
-}
-if (empty($photos)) {
-    $photos[] = ['fichier' => 'single-product-01.jpg'];
-}
-?>
-
 <div class="page-heading" id="top">
     <div class="container">
         <div class="row">
             <div class="col-lg-12">
                 <div class="inner-content">
-                    <h2><?= $nomProduit ?></h2>
-                    <span>Détails du produit</span>
+                    <h2><?= htmlspecialchars($produit['nom']) ?></h2>
+                    <span><?= htmlspecialchars($produit['categorie_nom'] ?? 'Boutique') ?></span>
                 </div>
             </div>
         </div>
@@ -32,47 +14,35 @@ if (empty($photos)) {
 <section class="section" id="product">
     <div class="container">
         <div class="row">
-            <div class="col-lg-8">
+            <div class="col-lg-7">
                 <div class="left-images">
-                    <?php foreach ($photos as $ph): ?>
-                        <?php
-                        $fichier = basename((string) ($ph['fichier'] ?? 'single-product-01.jpg'));
-                        $src = file_exists(__DIR__ . '/../../public/uploads/' . $fichier)
-                            ? '/uploads/' . htmlspecialchars($fichier, ENT_QUOTES, 'UTF-8')
-                            : '/assets/images/' . htmlspecialchars($fichier, ENT_QUOTES, 'UTF-8');
-                        ?>
-                        <img src="<?= $src ?>" alt="<?= $nomProduit ?>">
-                    <?php endforeach; ?>
+                    <?php $imgSrc = !empty($produit['image']) ? $produit['image'] : '/assets/images/single-product-01.jpg'; ?>
+                    <img src="<?= htmlspecialchars($imgSrc) ?>" alt="<?= htmlspecialchars($produit['nom']) ?>" style="width: 100%; max-height: 500px; object-fit: cover;">
                 </div>
             </div>
-            <div class="col-lg-4">
+            <div class="col-lg-5">
                 <div class="right-content">
-                    <h4><?= $nomProduit ?></h4>
-                    <span class="price">$<?= number_format($prixUnitaire, 2, '.', '') ?></span>
-                    <ul class="stars">
-                        <?php for ($i = 0; $i < $note; $i++): ?>
-                            <li><i class="fa fa-star"></i></li>
-                        <?php endfor; ?>
-                    </ul>
-                    <p><?= $descriptionProduit ?></p>
+                    <h4><?= htmlspecialchars($produit['nom']) ?></h4>
+                    <span class="price"><?= number_format((float)$produit['prix'], 2, ',', ' ') ?> €</span>
+                    <p><?= nl2br(htmlspecialchars($produit['description'] ?? '')) ?></p>
 
-                    <div class="quantity-content">
+                    <div class="quantity-content" style="margin-top: 20px;">
                         <div class="left-content">
                             <h6>Quantité</h6>
                         </div>
                         <div class="right-content">
                             <div class="quantity buttons_added">
-                                <input type="button" value="-" class="minus">
-                                <input type="number" step="1" min="1" max="" name="quantity" value="1" title="Qty" class="input-text qty text" size="4" pattern="" inputmode="">
-                                <input type="button" value="+" class="plus">
+                                <input type="button" value="-" class="minus" onclick="majTotal()">
+                                <input type="number" step="1" min="1" id="qtyInput" name="quantity" value="1" class="input-text qty text" size="4" onchange="majTotal()">
+                                <input type="button" value="+" class="plus" onclick="majTotal()">
                             </div>
                         </div>
                     </div>
 
-                    <div class="total">
-                        <h4>Total : <span id="total-prix">$<?= number_format($prixUnitaire, 2, '.', '') ?></span></h4>
-                        <div class="main-border-button">
-                            <a href="/categorie/<?= (int) ($produit['categorie_id'] ?? 1) ?>">Retour à la catégorie</a>
+                    <div class="total" style="margin-top: 20px;">
+                        <h4>Total : <span id="totalPrix"><?= number_format((float)$produit['prix'], 2, ',', ' ') ?></span> €</h4>
+                        <div class="main-border-button" style="margin-top: 15px;">
+                            <a href="/categorie/<?= (int)$produit['id_categorie'] ?>">Retour à la catégorie</a>
                         </div>
                     </div>
                 </div>
@@ -82,25 +52,15 @@ if (empty($photos)) {
 </section>
 
 <script>
-(function () {
-    const prixUnitaire = <?= json_encode($prixUnitaire) ?>;
-    const qtyInput = document.querySelector('.quantity input.qty');
-    const totalEl = document.getElementById('total-prix');
-
-    function majTotal() {
-        if (!qtyInput || !totalEl) return;
-        const qte = Math.max(1, parseInt(qtyInput.value, 10) || 1);
-        totalEl.textContent = '$' + (prixUnitaire * qte).toFixed(2);
+function majTotal() {
+    var prixUnitaire = <?= (float)$produit['prix'] ?>;
+    var input = document.getElementById('qtyInput');
+    var qte = parseInt(input.value, 10);
+    if (isNaN(qte) || qte < 1) {
+        qte = 1;
+        input.value = 1;
     }
-
-    if (qtyInput) {
-        qtyInput.addEventListener('change', majTotal);
-        qtyInput.addEventListener('input', majTotal);
-        document.querySelectorAll('.quantity .plus, .quantity .minus').forEach(function (btn) {
-            btn.addEventListener('click', function () {
-                setTimeout(majTotal, 0);
-            });
-        });
-    }
-})();
+    var total = (prixUnitaire * qte).toFixed(2).replace('.', ',');
+    document.getElementById('totalPrix').textContent = total;
+}
 </script>

@@ -1,40 +1,70 @@
 <?php
 
-function produits_par_categorie(int $idCategorie): array
-{
-    $db = Flight::db();
-    $stmt = $db->prepare(
-        'SELECT id, categorie_id, nom, prix, note, description, photo
-         FROM produit
-         WHERE categorie_id = :cat_id
-         ORDER BY id ASC'
-    );
-    $stmt->execute([':cat_id' => $idCategorie]);
-    return $stmt->fetchAll();
+function listeProduits() {
+    $db = Flight::get('db');
+    $sql = "SELECT p.*, c.nom AS categorie_nom
+            FROM produit p
+            LEFT JOIN categorie c ON p.id_categorie = c.id
+            ORDER BY p.id DESC";
+    $stmt = $db->query($sql);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
-function fiche_produit(int $id): ?array
-{
-    $db = Flight::db();
-    $stmt = $db->prepare(
-        'SELECT id, categorie_id, nom, prix, note, description, photo
-         FROM produit
-         WHERE id = :id'
-    );
-    $stmt->execute([':id' => $id]);
-    $produit = $stmt->fetch();
-    return $produit ?: null;
+function listeProduitsParCategorie($idCategorie) {
+    $db = Flight::get('db');
+    $sql = "SELECT p.*, c.nom AS categorie_nom
+            FROM produit p
+            LEFT JOIN categorie c ON p.id_categorie = c.id
+            WHERE p.id_categorie = :id_categorie
+            ORDER BY p.id DESC";
+    $stmt = $db->prepare($sql);
+    $stmt->execute([':id_categorie' => (int)$idCategorie]);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
-function photos_produit(int $idProduit): array
-{
-    $db = Flight::db();
-    $stmt = $db->prepare(
-        'SELECT id, produit_id, fichier
-         FROM photo_produit
-         WHERE produit_id = :prod_id
-         ORDER BY id ASC'
-    );
-    $stmt->execute([':prod_id' => $idProduit]);
-    return $stmt->fetchAll();
+function getProduitById($id) {
+    $db = Flight::get('db');
+    $sql = "SELECT p.*, c.nom AS categorie_nom
+            FROM produit p
+            LEFT JOIN categorie c ON p.id_categorie = c.id
+            WHERE p.id = :id";
+    $stmt = $db->prepare($sql);
+    $stmt->execute([':id' => (int)$id]);
+    $row = $stmt->fetch(PDO::FETCH_ASSOC);
+    return $row ?: null;
+}
+
+function ajouterProduit($nom, $description, $prix, $idCategorie, $image) {
+    $db = Flight::get('db');
+    $sql = "INSERT INTO produit (nom, description, prix, id_categorie, image)
+            VALUES (:nom, :description, :prix, :id_categorie, :image)";
+    $stmt = $db->prepare($sql);
+    $stmt->execute([
+        ':nom' => $nom,
+        ':description' => $description,
+        ':prix' => (float)$prix,
+        ':id_categorie' => (int)$idCategorie,
+        ':image' => $image
+    ]);
+    return $db->lastInsertId();
+}
+
+function modifierProduit($id, $nom, $description, $prix, $idCategorie, $image) {
+    $db = Flight::get('db');
+    $sql = "UPDATE produit
+            SET nom = :nom,
+                description = :description,
+                prix = :prix,
+                id_categorie = :id_categorie,
+                image = :image
+            WHERE id = :id";
+    $stmt = $db->prepare($sql);
+    return $stmt->execute([
+        ':id' => (int)$id,
+        ':nom' => $nom,
+        ':description' => $description,
+        ':prix' => (float)$prix,
+        ':id_categorie' => (int)$idCategorie,
+        ':image' => $image
+    ]);
 }
